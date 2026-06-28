@@ -27,6 +27,28 @@ A role-based web app to digitize and streamline hostel mess operations — from 
 
 ---
 
+## 📸 Screenshots
+
+### 🔧 Admin Panel
+
+| | |
+|---|---|
+| ![Admin 0](project%20ss/admin/0.png) | ![Admin 1](project%20ss/admin/1.png) |
+| ![Admin 2](project%20ss/admin/2.png) | ![Admin 3](project%20ss/admin/3.png) |
+| ![Admin 4](project%20ss/admin/4.png) | ![Admin 5](project%20ss/admin/5.png) |
+| ![Admin 6](project%20ss/admin/6.png) | ![Admin 7](project%20ss/admin/7.png) |
+
+### 🎓 Student Portal
+
+| | |
+|---|---|
+| ![Student 0](project%20ss/student/0.png) | ![Student 1](project%20ss/student/1.png) |
+| ![Student 2](project%20ss/student/2.png) | ![Student 3](project%20ss/student/3.png) |
+| ![Student 4](project%20ss/student/4.png) | ![Student 5](project%20ss/student/5.png) |
+| ![Student 6](project%20ss/student/6.png) | ![Student 7](project%20ss/student/Screenshot%202026-06-28%20182256.png) |
+
+---
+
 ## 🛠️ Tech Stack
 
 - **Frontend:** React 18, TypeScript, Vite
