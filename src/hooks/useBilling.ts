@@ -8,7 +8,7 @@ export interface BillItem {
   itemName: string;
   price: number;
   date: string;
-  timeSlot: 'Afternoon' | 'Night';
+  timeSlot: 'Afternoon' | 'Night' | 'Extra';
   createdAt: string;
 }
 
@@ -67,5 +67,15 @@ export const useBilling = (studentId?: string) => {
     fetchBills();
   }, [studentId]);
 
-  return { bills, loading, addBillItem, addThaliToBill, refetch: fetchBills };
+  const addExtraItem = async (studentId: string, itemName: string, price: number, quantity: number) => {
+    await addBillItem({
+      studentId,
+      itemName: quantity > 1 ? `${itemName} x${quantity}` : itemName,
+      price: price * quantity,
+      date: new Date().toISOString().split('T')[0],
+      timeSlot: 'Extra'
+    });
+  };
+
+  return { bills, loading, addBillItem, addThaliToBill, addExtraItem, refetch: fetchBills };
 };

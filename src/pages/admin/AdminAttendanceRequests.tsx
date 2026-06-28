@@ -31,8 +31,8 @@ const AdminAttendanceRequests = () => {
 
   const pendingRequests = requests.filter(r => r.status === 'Pending');
   const pendingCount = pendingRequests.length;
-  const approvedCount = 0;
-  const rejectedCount = 0;
+  const approvedCount = requests.filter(r => r.status === 'Approved').length;
+  const rejectedCount = requests.filter(r => r.status === 'Rejected').length;
 
   const handleApprove = async (request: any) => {
     try {

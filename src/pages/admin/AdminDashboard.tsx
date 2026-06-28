@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { Users, Calendar, Utensils, IndianRupee, LogOut, Bell, UserX, CheckCircle, Plane } from "lucide-react";
+import { Users, Calendar, Utensils, IndianRupee, LogOut, Bell, UserX, CheckCircle, Plane, CreditCard } from "lucide-react";
 import { useStudents } from "@/hooks/useStudents";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useAutoAttendance } from "@/hooks/useAutoAttendance";
@@ -162,6 +162,14 @@ const AdminDashboard = () => {
           >
             <Plane className="w-6 h-6" />
             Leave Management
+          </Button>
+          <Button
+            className="h-24 flex-col gap-2"
+            variant="outline"
+            onClick={() => navigate("/admin/payment-settings")}
+          >
+            <CreditCard className="w-6 h-6" />
+            Payment Settings
           </Button>
         </div>
       </div>

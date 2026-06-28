@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { Calendar, IndianRupee, CheckCircle, User, LogOut, Bell, Plane } from "lucide-react";
-import { useAttendance } from "@/hooks/useAttendance";
+import { useAutoAttendance } from "@/hooks/useAutoAttendance";
 import { useBilling } from "@/hooks/useBilling";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotices } from "@/hooks/useNotices";
@@ -21,11 +21,26 @@ const StudentDashboard = () => {
   const studentId = currentStudent?.studentId || "";
   const studentName = currentStudent?.name || "Student";
   
-  const { attendance } = useAttendance(studentId);
+  const { markAutoAttendance } = useAutoAttendance();
   const { bills } = useBilling(studentId);
   const { getUnreadNotices } = useNotices();
   const { leaveRequests, refetch } = useLeaveManagement();
-  
+  const [directAttendance, setDirectAttendance] = useState<any[]>([]);
+
+  const fetchDirectAttendance = async () => {
+    if (!studentId) return;
+    try {
+      const { collection, getDocs, query, where } = await import('firebase/firestore');
+      const { db } = await import('@/lib/firebase');
+      const snap = await getDocs(query(collection(db, 'attendance'), where('studentId', '==', studentId)));
+      setDirectAttendance(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    } catch (e) { console.error(e); }
+  };
+
+  useEffect(() => {
+    if (studentId) markAutoAttendance().then(() => fetchDirectAttendance());
+  }, [studentId]);
+
   // Refetch leave requests when component mounts to ensure fresh data
   useEffect(() => {
     if (studentId) {
@@ -96,24 +111,19 @@ const StudentDashboard = () => {
     }
   }, [currentStudent, getUnreadNotices, showNoticesPanel]);
   
-  // Filter data for current student and full current month
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
-  const firstOfMonth = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
-  const lastOfMonth = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
-  
-  const studentAttendance = attendance.filter(record => {
-    const recordDate = new Date(record.date);
-    const monthStart = new Date(currentYear, currentMonth, 1);
-    const monthEnd = new Date(currentYear, currentMonth + 1, 0);
-    return recordDate >= monthStart && recordDate <= monthEnd;
-  });
-  const studentBills = bills.filter(bill => bill.studentId === studentId);
-  
-  const presentCount = studentAttendance.filter(record => record.status === 'Present').length;
-  const totalCount = studentAttendance.length;
-  const totalBillAmount = studentBills.reduce((sum, bill) => sum + bill.price, 0);
+
+  // Use directAttendance for accurate current-month count
+  const presentCount = directAttendance.filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear && r.status === 'Present';
+  }).length;
+  const totalBillAmount = bills.filter(bill => {
+    const d = new Date(bill.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  }).reduce((sum, bill) => sum + bill.price, 0);
   
   // Get next meal time
   const currentHour = now.getHours();

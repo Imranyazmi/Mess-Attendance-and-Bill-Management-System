@@ -85,16 +85,25 @@ export const useAttendance = (studentId?: string) => {
             await deleteDoc(doc(db, 'bills', billDoc.id));
           });
         } else if (record.status === 'Present') {
-          // Add thali to bill if marking present
-          const thaliPrice = await getThaliPrice();
-          await addDoc(collection(db, 'bills'), {
-            studentId: record.studentId,
-            itemName: 'Thali',
-            price: thaliPrice,
-            date: record.date,
-            timeSlot: record.timeSlot,
-            createdAt: new Date().toISOString()
-          });
+          // Only add thali bill if one doesn't already exist
+          const existingBillSnap = await getDocs(query(
+            collection(db, 'bills'),
+            where('studentId', '==', record.studentId),
+            where('date', '==', record.date),
+            where('timeSlot', '==', record.timeSlot),
+            where('itemName', '==', 'Thali')
+          ));
+          if (existingBillSnap.empty) {
+            const thaliPrice = await getThaliPrice();
+            await addDoc(collection(db, 'bills'), {
+              studentId: record.studentId,
+              itemName: 'Thali',
+              price: thaliPrice,
+              date: record.date,
+              timeSlot: record.timeSlot,
+              createdAt: new Date().toISOString()
+            });
+          }
         }
       } else {
         // Create new record

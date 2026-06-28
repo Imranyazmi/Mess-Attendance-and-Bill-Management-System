@@ -27,11 +27,20 @@ const StudentBills = () => {
     refetch(studentId);
   }, [studentId]);
   
-  const studentBills = bills.filter(bill => bill.studentId === studentId);
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  const studentBills = bills.filter(bill => {
+    if (bill.studentId !== studentId) return false;
+    const d = new Date(bill.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  });
+
   const totalAmount = studentBills.reduce((sum, bill) => sum + bill.price, 0);
-  const totalMeals = studentBills.length;
+  const totalMeals = studentBills.filter(b => b.timeSlot !== 'Extra').length;
   const avgPerMeal = totalMeals > 0 ? Math.round(totalAmount / totalMeals) : 0;
-  
+
   // Group bills by date
   const billsByDate = studentBills.reduce((acc, bill) => {
     const key = bill.date;
@@ -57,7 +66,9 @@ const StudentBills = () => {
         </Button>
 
         <h1 className="text-3xl font-bold mb-2">Monthly Bills</h1>
-        <p className="text-muted-foreground mb-6">View and download your mess bills</p>
+        <p className="text-muted-foreground mb-6">
+          {new Date().toLocaleString('default', { month: 'long', year: 'numeric' })} — current month only
+        </p>
 
         <div className="grid lg:grid-cols-3 gap-6 mb-8">
           <Card className="lg:col-span-2">

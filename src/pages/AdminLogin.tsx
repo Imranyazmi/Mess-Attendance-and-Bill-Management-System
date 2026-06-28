@@ -29,7 +29,7 @@ const AdminLogin = () => {
     const password = formData.get('password') as string;
     
     try {
-      if (username === 'admin' && password === 'admin123') {
+      if (username === 'jishaan' && password === '81040353') {
         await loginAdmin('admin@mess.com', 'password123');
         toast.success("Admin login successful!");
         navigate("/admin/dashboard");

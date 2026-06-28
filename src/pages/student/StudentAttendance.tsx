@@ -21,6 +21,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useAttendanceRequests } from "@/hooks/useAttendanceRequests";
+import { useAutoAttendance } from "@/hooks/useAutoAttendance";
 import { useAuth } from "@/hooks/useAuth";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -38,6 +39,7 @@ const StudentAttendance = () => {
   const studentId = currentStudent?.studentId || "";
   const { attendance, loading, refetch } = useAttendance(studentId);
   const { submitRequest } = useAttendanceRequests();
+  const { markAutoAttendance } = useAutoAttendance();
   const [directAttendance, setDirectAttendance] = useState<any[]>([]);
   
   // Direct fetch from Firebase
@@ -54,17 +56,13 @@ const StudentAttendance = () => {
     }
   };
 
-  // Force refresh attendance data when component mounts and when dialog closes
+  // Run auto-attendance then fetch fresh data
   React.useEffect(() => {
-    if (studentId) {
-      fetchDirectAttendance();
-      refetch();
-    }
+    if (studentId) markAutoAttendance().then(() => { fetchDirectAttendance(); refetch(); });
   }, [studentId]);
   
   React.useEffect(() => {
     if (!isOpen && studentId) {
-      // Refresh when dialog closes to get updated data
       fetchDirectAttendance();
       refetch();
     }
@@ -74,46 +72,40 @@ const StudentAttendance = () => {
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  
+  const todayStr = now.toISOString().split('T')[0];
+
+  // Start from student join date or first of month, whichever is later
+  const joinStr = currentStudent?.createdAt
+    ? new Date(currentStudent.createdAt).toISOString().split('T')[0]
+    : `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`;
+  const firstOfMonth = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`;
+  const startStr = joinStr > firstOfMonth ? joinStr : firstOfMonth;
+
   const monthlyAttendance = [];
-  
-  // Generate all dates for current month (from day 1 to current day)
-  for (let day = 1; day <= daysInMonth; day++) {
-    // Create date string in YYYY-MM-DD format to match database
-    const dateStr = `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-    const formattedDate = `${day.toString().padStart(2, '0')}/${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`;
-    
-    // Check for afternoon record in database using direct fetch
-    const afternoonRecord = directAttendance.find(record => 
-      record.date === dateStr && record.timeSlot === 'Afternoon'
-    );
-    
-    // Check for night record in database using direct fetch
-    const nightRecord = directAttendance.find(record => 
-      record.date === dateStr && record.timeSlot === 'Night'
-    );
-    
-    // Determine status: if record exists, use its status; otherwise 'Not Marked'
-    const afternoonStatus = afternoonRecord ? afternoonRecord.status : 'Not Marked';
-    const nightStatus = nightRecord ? nightRecord.status : 'Not Marked';
-    
+  const cursor = new Date(startStr);
+  while (cursor.toISOString().split('T')[0] <= todayStr) {
+    const dateStr = cursor.toISOString().split('T')[0];
+    if (new Date(dateStr).getMonth() !== currentMonth) { cursor.setDate(cursor.getDate() + 1); continue; }
+    const [y, m, d] = dateStr.split('-');
+    const formattedDate = `${d}/${m}/${y}`;
+    const afternoonRecord = directAttendance.find(r => r.date === dateStr && r.timeSlot === 'Afternoon');
+    const nightRecord = directAttendance.find(r => r.date === dateStr && r.timeSlot === 'Night');
     monthlyAttendance.push({
       id: dateStr,
       date: formattedDate,
-      afternoon: {
-        status: afternoonStatus
-      },
-      night: {
-        status: nightStatus
-      }
+      afternoon: { status: afternoonRecord ? afternoonRecord.status : 'Not Marked' },
+      night: { status: nightRecord ? nightRecord.status : 'Not Marked' }
     });
+    cursor.setDate(cursor.getDate() + 1);
   }
-  
-  // Keep chronological order (01 to 31)
-  
-  const presentCount = attendance.filter(record => record.status === 'Present').length;
-  const absentCount = attendance.filter(record => record.status === 'Absent').length;
+
+  // Count only current month records (same logic as dashboard)
+  const monthRecords = directAttendance.filter(r => {
+    const d = new Date(r.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  });
+  const presentCount = monthRecords.filter(r => r.status === 'Present').length;
+  const absentCount = monthRecords.filter(r => r.status === 'Absent').length;
   const totalCount = presentCount + absentCount;
   const attendanceRate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 

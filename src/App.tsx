@@ -18,6 +18,7 @@ import AdminMessItems from "./pages/admin/AdminMessItems";
 import AdminBilling from "./pages/admin/AdminBilling";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminLeaveManagement from "./pages/admin/AdminLeaveManagement";
+import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
 import NotFound from "./pages/NotFound";
 import React from "react";
 import { useAutoAttendance } from "./hooks/useAutoAttendance";
@@ -54,6 +55,7 @@ const AppContent = () => {
           <Route path="/admin/billing" element={<AdminBilling />} />
           <Route path="/admin/payments" element={<AdminPayments />} />
           <Route path="/admin/leave-management" element={<AdminLeaveManagement />} />
+          <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
